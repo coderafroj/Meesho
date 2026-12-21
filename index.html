@@ -52,10 +52,10 @@ dialog{max-height:88vh;overflow:auto}.bar2 input{flex:1;min-width:150px}nav .tag
 <div class="sb" id="sb" hidden><b id="sn"></b><span><button class="btn" id="sx">Clear</button> <button class="btn p" id="sd">Delete selected</button></span></div><div id="tt" role="status"></div>
 <dialog id="dg"><form method="dialog"><b>Settings: Telegram and Firebase</b>
 <p class="mut">Make a bot with @BotFather and paste its token. Reports, Excel and print PDFs arrive in your Telegram chat. The token stays in Telegram secure storage.</p>
-<p><input id="tk" placeholder="Bot token" style="width:100%"></p><p><input id="ch" placeholder="Chat ID (filled automatically inside Telegram)" style="width:100%"></p>
+<p><input id="tk" placeholder="Bot token" style="width:100%"></p><p><input id="ch" placeholder="Chat ID(s), comma separated. Group IDs start with -100" style="width:100%"></p>
 <label><input type="checkbox" id="au"> Send a message after each upload and every status change</label><br><label><input type="checkbox" id="lk"> Biometric lock when opened in Telegram</label>
 <p><b>Firebase (optional second copy)</b></p><textarea id="fc" placeholder='apiKey: "...", projectId: "..."' style="height:90px"></textarea>
-<p><button class="btn p" id="sv">Save</button> <button class="btn" id="ts">Send test</button> <button class="btn" id="bk">Backup</button> <button class="btn" id="rb">Restore</button> <button class="btn">Close</button></p><hr style="border:0;border-top:1px solid var(--ln)"><p><b>Data cleanup</b> <span class="mut">(removes from Device, Telegram and Firebase. Take a Backup first.)</span></p>
+<p><button class="btn p" id="sv">Save</button> <button class="btn" id="fg">Find group</button> <button class="btn" id="ts">Send test</button> <button class="btn" id="bk">Backup</button> <button class="btn" id="rb">Restore</button> <button class="btn">Close</button></p><hr style="border:0;border-top:1px solid var(--ln)"><p><b>Data cleanup</b> <span class="mut">(removes from Device, Telegram and Firebase. Take a Backup first.)</span></p>
 <p><select id="ol"><option value="30">Older than 30 days</option><option value="60">Older than 60 days</option><option value="90">Older than 90 days</option><option value="180">Older than 180 days</option><option value="365">Older than 1 year</option></select> <button class="btn" id="do">Delete old orders</button></p>
 <p><label>Auto-delete on open: <select id="ac"><option value="0">Off</option><option value="90">Older than 90 days</option><option value="180">Older than 180 days</option><option value="365">Older than 1 year</option></select></label> <span class="mut">(press Save)</span></p>
 <p><button class="btn" id="da2" style="color:var(--r)">Delete everything</button></p><input type="file" id="rf" accept=".json" hidden></form></dialog>
@@ -68,6 +68,8 @@ dialog{max-height:88vh;overflow:auto}.bar2 input{flex:1;min-width:150px}nav .tag
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Telegram group ID for order messages, for example '-1001234567890'. Leave empty to use Settings. */
+const DEFAULT_CHAT='';
 /*PARSER*/
 const ln=a=>{const m={};a.forEach(i=>(m[Math.round(i.y/2)]??=[]).push(i));return Object.keys(m).sort((a,b)=>b-a).map(k=>m[k].sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '))};
 const iso=d=>d.split('.').reverse().join('-');
@@ -98,7 +100,7 @@ async function parse(file){await wk;const buf=await file.arrayBuffer(),pdf=await
   it=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],h:i.height}));
   try{const r=lab(it,pg.view[2]);if(r){out.push(r);LAB[r.id]={buf,pg:p-1}}}catch(e){console.warn(e)}}return out}
 /* storage: IndexedDB cache + optional Firestore */
-let DB=new Map(),idb,FILT=[],ITEMS=[],LAB={},SEL=new Set(),fb=null,LN=[],LD=[],KEYS=new Set(),BOT={};
+let DB=new Map(),idb,FILT=[],ITEMS=[],LAB={},SEL=new Set(),TOMB=new Map(),fb=null,LN=[],LD=[],KEYS=new Set(),BOT={};
 const open=()=>new Promise(r=>{const q=indexedDB.open('mot',1);q.onupgradeneeded=()=>{q.result.createObjectStore('o',{keyPath:'id'});q.result.createObjectStore('m')};q.onsuccess=()=>r(q.result)});
 const T=(s,m,f)=>new Promise((res,rej)=>{const t=idb.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)});
 const meta=(k,v)=>v===undefined?T('m','readonly',o=>o.get(k)):T('m','readwrite',o=>o.put(v,k));
@@ -109,42 +111,46 @@ const ST=new Set(['Device']),on=n=>{ST.add(n);$('#mode').textContent='Saved: '+[
 const kvS=(k,v)=>SS?P(SS,'setItem',k,v):CS?P(CS,'setItem',k,v):localStorage.setItem('m_'+k,v),kvG=k=>SS?P(SS,'getItem',k):CS?P(CS,'getItem',k):localStorage.getItem('m_'+k);
 const zip=async s=>{const u=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t)};
 const unzip=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
-const F='id invoice date name city state pin pay courier awb sku size qty color price gross disc other total st upd orderNo invDate product'.split(' ');
+const F='id invoice date name city state pin pay courier awb sku size qty color price gross disc other total st upd orderNo invDate product del'.split(' ');
 async function enc(rs){const s=await zip(JSON.stringify(rs.map(r=>F.map(k=>r[k]??''))));return s.length<=3900||rs.length<2?[s]:[...await enc(rs.slice(0,rs.length>>1)),...await enc(rs.slice(rs.length>>1))]}
-async function saveMonth(m){const rs=[...DB.values()].filter(r=>r.date.slice(0,7)===m).sort((a,b)=>a.id<b.id?-1:1),ch=[];
+async function saveMonth(m){const rs=[...DB.values(),...TOMB.values()].filter(r=>r.date.slice(0,7)===m).sort((a,b)=>a.id<b.id?-1:1),ch=[];
  for(let i=0;i<rs.length;i+=40)ch.push(...await enc(rs.slice(i,i+40)));
- for(let i=0;i<ch.length;i++){await P(CS,'setItem',`o${m}_${i}`,ch[i]);KEYS.add(`o${m}_${i}`)}
+ for(let i=0;i<ch.length;i++){if(!await P(CS,'setItem',`o${m}_${i}`,ch[i]))throw new Error('Telegram storage write failed');KEYS.add(`o${m}_${i}`)}
  const del=[...KEYS].filter(k=>k.startsWith('o'+m+'_')&&+k.split('_')[1]>=ch.length);if(del.length){await P(CS,'removeItems',del);del.forEach(k=>KEYS.delete(k))}}
 async function cloud(){if(!CS)return;
  const keys=(await P(CS,'getKeys'))||[];keys.forEach(k=>KEYS.add(k));const ok=keys.filter(k=>/^o\d{4}-\d{2}_\d+$/.test(k)),cnt={};
- for(let i=0;i<ok.length;i+=20){const v=await P(CS,'getItems',ok.slice(i,i+20));for(const k in v||{})try{for(const a of JSON.parse(await unzip(v[k]))){const r={};F.forEach((f,j)=>r[f]=a[j]);r.qty=+r.qty;['price','gross','disc','other','total','upd'].forEach(f=>r[f]=+r[f]);const m=r.date.slice(0,7);cnt[m]=(cnt[m]||0)+1;const o=DB.get(r.id);if(!o||o.upd<=r.upd)DB.set(r.id,r)}}catch(e){console.warn(e)}}
- for(const m of new Set([...DB.values()].map(r=>r.date.slice(0,7))))if([...DB.values()].filter(r=>r.date.slice(0,7)===m).length!==(cnt[m]||0))await saveMonth(m);
- await putRows([...DB.values()]);render();on('Telegram')}
-async function save(rows){rows.forEach(x=>x.upd=Date.now());await putRows(rows);rows.forEach(x=>x.del?DB.delete(x.id):DB.set(x.id,x));haptic();
+ for(let i=0;i<ok.length;i+=20){const v=await P(CS,'getItems',ok.slice(i,i+20));for(const k in v||{})try{for(const a of JSON.parse(await unzip(v[k]))){const r={};F.forEach((f,j)=>r[f]=a[j]);r.qty=+r.qty;['price','gross','disc','other','total','upd'].forEach(f=>r[f]=+r[f]);const m=r.date.slice(0,7);cnt[m]=(cnt[m]||0)+1;merge(r)}}catch(e){console.warn(e)}}
+ const all=()=>[...DB.values(),...TOMB.values()];for(const m of new Set(all().map(r=>r.date.slice(0,7))))if(all().filter(r=>r.date.slice(0,7)===m).length!==(cnt[m]||0))await saveMonth(m);
+ await putRows(all());render();on('Telegram')}
+async function save(rows){rows.forEach(x=>{x.upd=Date.now();TOMB.delete(x.id)});await putRows(rows);rows.forEach(x=>x.del?DB.delete(x.id):DB.set(x.id,x));haptic();
  if(CS)try{for(const m of new Set(rows.map(r=>r.date.slice(0,7))))await saveMonth(m);on('Telegram')}catch(e){mode('Telegram storage error')}
  if(fb)try{await fpush(rows);on('Firebase')}catch(e){console.error(e);mode('Firebase error')}}
+/* one merge rule for Device, Telegram and Firebase: a newer delete mark always beats an older copy */
+function merge(x){const t=TOMB.get(x.id),o=DB.get(x.id);
+ if(x.del){if(!t||t.upd<x.upd)TOMB.set(x.id,{id:x.id,date:x.date,upd:x.upd,del:true});if(o&&o.upd<=x.upd)DB.delete(x.id);return}
+ if(t&&t.upd>=x.upd)return;if(t)TOMB.delete(x.id);if(!o||o.upd<=x.upd)DB.set(x.id,x)}
 /* firebase: optional second copy */
 const FBC=JSON.parse(localStorage.fbcfg||'null'),load=u=>new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=j;document.head.append(x)});
 async function fpush(rows){for(let i=0;i<rows.length;i+=400){const b=fb.batch();rows.slice(i,i+400).forEach(x=>b.set(fb.collection('orders').doc(x.id),x));await b.commit()}}
 async function fbInit(){if(!FBC)return;try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await load(b+'firebase-app-compat.js');await load(b+'firebase-firestore-compat.js');firebase.initializeApp(FBC);fb=firebase.firestore();
  if(!await meta('fbpushed')){await fpush([...DB.values()]);await meta('fbpushed',1)}
  let mx=(await meta('last'))||0,first=true;
- fb.collection('orders').where('upd','>',mx).orderBy('upd').onSnapshot(sn=>{const ch=[],nw=[];sn.docChanges().forEach(c=>{if(c.type==='removed')return;const x=c.doc.data(),o=DB.get(x.id);ch.push(x);mx=Math.max(mx,x.upd);
-  if(x.del)DB.delete(x.id);else if(!o){DB.set(x.id,x);if(!first&&!c.doc.metadata.hasPendingWrites)nw.push(x)}else if(o.upd<=x.upd)DB.set(x.id,x)});
-  first=false;if(ch.length){putRows(ch);meta('last',mx);render()}if(nw.length){haptic();note('New order: '+nw.map(r=>r.name+' ('+r.sku+')').join(', '))}},e=>{console.error(e);mode('Firebase error: check config and rules')});on('Firebase live')}catch(e){console.error(e);fb=null;mode('Firebase error: check config and rules')}}
+ fb.collection('orders').where('upd','>',mx).orderBy('upd').onSnapshot(sn=>{const ch=[],nw=[],fx=[];sn.docChanges().forEach(c=>{if(c.type==='removed')return;const x=c.doc.data(),had=DB.has(x.id),t=TOMB.get(x.id);ch.push(x);mx=Math.max(mx,x.upd);merge(x);
+  if(!x.del&&t&&t.upd>=x.upd)fx.push(t);if(!x.del&&!had&&DB.has(x.id)&&!first&&!c.doc.metadata.hasPendingWrites)nw.push(x)});
+  first=false;if(fx.length)fpush(fx);if(ch.length){putRows(ch.map(x=>DB.get(x.id)||TOMB.get(x.id)).filter(Boolean));meta('last',mx);render()}if(nw.length){haptic();note('New order: '+nw.map(r=>r.name+' ('+r.sku+')').join(', '))}},e=>{console.error(e);mode('Firebase error: check config and rules')});on('Firebase live')}catch(e){console.error(e);fb=null;mode('Firebase error: check config and rules')}}
 /* delete: device + telegram + firebase */
 const ask=(m,f)=>inTG&&tg.showConfirm?tg.showConfirm(m,y=>y&&f()):confirm(m)&&f();
-async function purge(list,quiet){if(!list.length)return;const ids=list.map(r=>r.id),ms=new Set(list.map(r=>r.date.slice(0,7))),t=Date.now();
- ids.forEach(i=>DB.delete(i));await T('o','readwrite',o=>ids.forEach(i=>o.delete(i)));
- try{if(CS)for(const m of ms)await saveMonth(m);
-  if(fb)for(let i=0;i<list.length;i+=400){const b=fb.batch();list.slice(i,i+400).forEach(r=>b.set(fb.collection('orders').doc(r.id),{id:r.id,date:r.date,upd:t,del:true}));await b.commit()}}
- catch(e){console.error(e);toast('Deleted here, but cloud delete failed: '+e.message)}
- render();if(!quiet){haptic();toast(ids.length+' orders deleted')}}
+async function purge(list,quiet){if(!list.length)return;const t=Date.now(),done=['Device'],fail=[];
+ list.forEach(r=>{DB.delete(r.id);TOMB.set(r.id,{id:r.id,date:r.date,upd:t,del:true});SEL.delete(r.id)});
+ const tomb=list.map(r=>TOMB.get(r.id));await putRows(tomb);render();
+ if(CS)try{for(const m of new Set(list.map(r=>r.date.slice(0,7))))await saveMonth(m);done.push('Telegram')}catch(e){console.error(e);fail.push('Telegram')}
+ if(fb)try{await fpush(tomb);done.push('Firebase')}catch(e){console.error(e);fail.push('Firebase')}
+ if(!quiet){haptic();toast(`${list.length} orders deleted from: ${done.join(', ')}.`+(fail.length?` FAILED on ${fail.join(', ')}: open the app with internet and delete again.`:''))}}
 /* telegram bot: reports, files */
 const ready=()=>BOT.tok&&BOT.chat,fdo=o=>{const f=new FormData();for(const k in o)f.append(k,o[k]);return f};
 async function tsend(m,fd){const r=await fetch(`https://api.telegram.org/bot${BOT.tok}/${m}`,{method:'POST',body:fd}).then(r=>r.json());if(!r.ok)throw new Error(r.description);return r}
-const tmsg=t=>tsend('sendMessage',fdo({chat_id:BOT.chat,text:t,parse_mode:'HTML'}));
-async function deliver(b,n,c){if(ready())try{await tsend('sendDocument',fdo({chat_id:BOT.chat,caption:c||'',document:new File([b],n)}));haptic();return toast('Sent to your Telegram chat')}catch(e){toast('Telegram error: '+e.message)}
+const chats=()=>String(BOT.chat).split(/[,\s]+/).filter(Boolean),tmsg=t=>Promise.all(chats().map(id=>tsend('sendMessage',fdo({chat_id:id,text:t,parse_mode:'HTML'}))));
+async function deliver(b,n,c){if(ready())try{await Promise.all(chats().map(id=>tsend('sendDocument',fdo({chat_id:id,caption:c||'',document:new File([b],n)}))));haptic();return toast('Sent to Telegram ('+chats().length+' chat)')}catch(e){toast('Telegram error: '+e.message)}
  if(!inTG){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()}else if(!ready())toast('Add your bot token in Telegram settings to get files here.')}
 function report(){const t=ld(Date.now()),a=[...DB.values()].filter(r=>r.date===t),L=a.filter(live),m={};L.forEach(r=>m[r.sku]=(m[r.sku]||0)+r.qty);
  return `<b>Meesho report ${t}</b>\nOrders ${a.length}, units ${L.reduce((x,r)=>x+r.qty,0)}, sales ${inr(L.reduce((x,r)=>x+r.price,0))}\nCOD ${L.filter(r=>r.pay==='COD').length}, Prepaid ${L.filter(r=>r.pay!=='COD').length}\n`+Object.entries(m).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`${k}: ${v}`).join('\n')}
@@ -222,10 +228,14 @@ $('#sr').onclick=()=>ready()?tmsg(report()).then(haptic).catch(x=>toast(x.messag
 $('#cl').onclick=()=>{$('#tk').value=BOT.tok||'';$('#ch').value=BOT.chat||'';$('#au').checked=!!BOT.auto;$('#lk').checked=!!BOT.lock;$('#ac').value=BOT.ac||0;$('#fc').value=FBC?Object.entries(FBC).map(([k,v])=>`${k}: "${v}"`).join(',\n'):'';$('#dg').showModal()};
 $('#sv').onclick=()=>{BOT={tok:$('#tk').value.trim(),chat:$('#ch').value.trim(),auto:$('#au').checked,lock:$('#lk').checked,ac:+$('#ac').value};kvS('bot',JSON.stringify(BOT));const o={};for(const m of $('#fc').value.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];const n=o.projectId&&o.apiKey?JSON.stringify(o):'';if(n!==(localStorage.fbcfg||'')){n?localStorage.fbcfg=n:localStorage.removeItem('fbcfg');setTimeout(()=>location.reload(),400)}};
 $('#ts').onclick=e=>{e.preventDefault();BOT.tok=$('#tk').value.trim();BOT.chat=$('#ch').value.trim();tmsg('Order Tracker connected.').then(()=>toast('Test message sent')).catch(x=>toast(x.message))};
+$('#fg').onclick=async e=>{e.preventDefault();BOT.tok=$('#tk').value.trim();if(!BOT.tok)return toast('Paste the bot token first.');
+ try{const r=await tsend('getUpdates',fdo({limit:100})),g=new Map();r.result.forEach(u=>[u.message,u.edited_message,u.channel_post,u.my_chat_member,u.callback_query&&u.callback_query.message].forEach(m=>m&&m.chat&&m.chat.type!=='private'&&g.set(m.chat.id,m.chat.title)));
+  if(!g.size)return toast('No group found. Add the bot to your group, send any message there, then press Find group again.');
+  const [id,t]=[...g].pop();$('#ch').value=id;toast('Found group: '+t+' ('+id+'). Press Save to use it. To also get messages in your own chat, add a comma and your own ID.')}catch(x){toast(x.message)}};
 $('#bk').onclick=e=>{e.preventDefault();deliver(new Blob([JSON.stringify([...DB.values()])]),'orders-backup-'+ld(Date.now())+'.json','Backup of all orders')};
 $('#rb').onclick=e=>{e.preventDefault();$('#rf').click()};$('#rf').onchange=async()=>{try{const a=JSON.parse(await $('#rf').files[0].text());await save(a.filter(r=>r.id&&r.date));render();toast(a.length+' orders restored')}catch(e){toast('Not a valid backup file')}};
-(async()=>{idb=await open();(await T('o','readonly',o=>o.getAll())||[]).forEach(x=>{if(!x.del)DB.set(x.id,x)});
- try{BOT=JSON.parse(await kvG('bot')||'{}')}catch(e){BOT={}}if(!BOT.chat&&inTG&&tg.initDataUnsafe.user)BOT.chat=String(tg.initDataUnsafe.user.id);
+(async()=>{idb=await open();(await T('o','readonly',o=>o.getAll())||[]).forEach(merge);
+ try{BOT=JSON.parse(await kvG('bot')||'{}')}catch(e){BOT={}}if(!BOT.chat)BOT.chat=DEFAULT_CHAT||(inTG&&tg.initDataUnsafe.user?String(tg.initDataUnsafe.user.id):'');
  if(inTG){tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();theme();if(tg.SettingsButton){tg.SettingsButton.show();tg.SettingsButton.onClick(()=>$('#cl').click())}}
  await lock();go(location.hash.slice(1)||'up');render();Promise.all([cloud(),fbInit()]).then(()=>BOT.ac&&purge([...DB.values()].filter(r=>r.date<ld(Date.now()-BOT.ac*864e5)),1))})();
 </script></body></html>
