@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meesho Order Tracker</title>
+<style>
+:root{--bg:#eef2f1;--c:#fff;--ink:#0f2a2e;--m:#5f7173;--ln:#d5dedc;--a:#8a1f66;--t:#f4e4ee;--g:#1f7a4d;--r:#b3261e;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1a1c;--c:#142427;--ink:#e8f0ee;--m:#8fa4a6;--ln:#26393c;--a:#e07bbd;--t:#3a1f33;--g:#55c58c;--r:#f08a82}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;background:var(--c);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+h1{font:800 19px "Trebuchet MS",sans-serif;margin:0;flex:1;letter-spacing:-.3px}h1 span{color:var(--a)}
+.btn,select,input,textarea{font:inherit;color:var(--ink);background:var(--c);border:1px solid var(--ln);border-radius:8px;padding:7px 12px}
+.btn{cursor:pointer}.btn.p,nav .on{background:var(--a);border-color:var(--a);color:#fff}
+nav{display:flex;gap:4px;padding:10px 20px 0;max-width:1180px;margin:auto;flex-wrap:wrap}nav button{border:0;background:none;color:var(--m);padding:8px 14px;font:600 14px "Segoe UI",system-ui,sans-serif;cursor:pointer;border-radius:8px}
+main{max-width:1180px;margin:auto;padding:14px 20px 40px}section{display:none}section.on{display:block}
+.card{background:var(--c);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.g .card{margin:0}
+.k small{color:var(--m)}.k b{display:block;font:800 28px "Trebuchet MS",sans-serif;font-variant-numeric:tabular-nums}.k.big{grid-column:span 2;background:var(--a);color:#fff;border-color:var(--a)}.k.big small{color:#f3d3e6}
+.drop{border:2px dashed var(--a);border-radius:6px;padding:46px 20px;text-align:center;background:var(--t);cursor:pointer;outline-offset:4px}.drop.h{background:var(--c)}.drop b{font:800 20px "Trebuchet MS",sans-serif}
+.row{display:grid;grid-template-columns:110px 1fr 50px;gap:8px;align-items:center;margin:6px 0;font-size:13px}.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row em{text-align:right;font-style:normal;font-variant-numeric:tabular-nums}
+.bar{background:var(--t);height:10px;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
+#day{display:flex;align-items:flex-end;gap:3px;height:130px}#day div{flex:1;background:var(--a);border-radius:3px 3px 0 0;position:relative;min-height:3px}#day i{position:absolute;top:-16px;width:100%;text-align:center;font:11px sans-serif;font-style:normal;color:var(--m)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--m);font-weight:600;white-space:nowrap}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--t);white-space:nowrap}.g1{color:var(--g)}.r1{color:var(--r)}
+.lg div{padding:5px 0;border-bottom:1px solid var(--ln);font-size:13px}.bar2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--c);color:var(--ink);max-width:520px;width:92%}textarea{width:100%;height:150px}
+.mut{color:var(--m)}:focus-visible{outline:2px solid var(--a)}
+.drop{display:block}.drop .ic{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:var(--a);color:#fff;font:300 36px/1 sans-serif}.drop p{margin:6px auto 16px;max-width:460px}
+.ctl{display:flex;gap:8px;width:100%}.ctl select{flex:1}.tag{max-width:100%}
+@media(min-width:700px){.ctl{width:auto}}
+@media(max-width:699px){header{padding:10px 14px}h1{font-size:17px;min-width:0}nav{position:fixed;bottom:0;left:0;right:0;z-index:9;background:var(--c);border-top:1px solid var(--ln);padding:6px 8px calc(6px + env(safe-area-inset-bottom));max-width:none;justify-content:space-around;flex-wrap:nowrap}nav button{flex:1;padding:11px 2px}main{padding:14px 14px 96px}.row{grid-template-columns:92px 1fr 40px}.k.big{grid-column:auto}.drop{padding:30px 14px}}
+</style></head><body>
+<header><h1>Meesho <span>Order Tracker</span></h1><span class="tag" id="mode">Saved: Device</span>
+<div class="ctl"><select id="pd" aria-label="Period"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all" selected>All time</option></select>
+<button class="btn" id="cl">Settings</button><button class="btn p" id="xl">Excel</button></div></header>
+<nav><button data-t="up" class="on">Upload</button><button data-t="da">Dashboard</button><button data-t="it">Items</button><button data-t="or">Orders</button></nav>
+<main>
+<section id="up" class="on"><label class="drop" id="dz" tabindex="0"><span class="ic">+</span><b>Add Meesho label PDFs</b><p class="mut">Tap to choose, or drag and drop. Many PDFs at once is fine. Only the order data is saved, never the PDF. The same order twice is skipped.</p><span class="btn p">Choose PDFs</span><input type="file" id="fi" accept=".pdf,application/pdf" multiple hidden></label>
+<div class="bar2" style="margin-top:14px"><button class="btn p" id="pr">Print sheet (2 per page)</button><label><input type="checkbox" id="pa"> include duplicates</label><button class="btn" id="sr">Send today report to Telegram</button></div>
+<div class="card"><b id="sum">No upload yet.</b><div class="lg" id="log"></div></div></section>
+<section id="da"><div class="g" id="kp"></div><div class="card" style="margin-top:14px"><b>Orders per day</b><div id="day" style="margin-top:22px"></div></div>
+<div class="g"><div class="card"><b>Top states</b><div id="st"></div></div><div class="card"><b>Courier</b><div id="cr"></div></div><div class="card"><b>Payment</b><div id="py"></div></div></div></section>
+<section id="it"><div class="card tw"><table><thead><tr><th>#</th><th>SKU</th><th>Product</th><th>Units sold</th><th></th><th>Orders</th><th>Sales</th><th>Cancelled/Returned</th><th></th></tr></thead><tbody id="ib"></tbody></table></div></section>
+<section id="or"><div class="bar2"><input id="q" placeholder="Search name, SKU, invoice, AWB, city"><select id="fs"><option value="">All status</option><option>Active</option><option>Delivered</option><option>Returned</option><option>Cancelled</option></select><select id="fp"><option value="">COD + Prepaid</option><option>COD</option><option>Prepaid</option></select><span class="mut" id="oc"></span></div>
+<div class="card tw"><table><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Item</th><th>Qty</th><th>Amount</th><th>Pay</th><th>Courier</th><th>Status</th><th></th></tr></thead><tbody id="ob"></tbody></table></div></section>
+</main>
+<dialog id="dg"><form method="dialog"><b>Settings: Telegram and Firebase</b>
+<p class="mut">Make a bot with @BotFather and paste its token. Reports, Excel and print PDFs arrive in your Telegram chat. The token stays in Telegram secure storage.</p>
+<p><input id="tk" placeholder="Bot token" style="width:100%"></p><p><input id="ch" placeholder="Chat ID (filled automatically inside Telegram)" style="width:100%"></p>
+<label><input type="checkbox" id="au"> Send a message after each upload and every status change</label><br><label><input type="checkbox" id="lk"> Biometric lock when opened in Telegram</label>
+<p><b>Firebase (optional second copy)</b></p><textarea id="fc" placeholder='apiKey: "...", projectId: "..."' style="height:90px"></textarea>
+<p><button class="btn p" id="sv">Save</button> <button class="btn" id="ts">Send test</button> <button class="btn" id="bk">Backup</button> <button class="btn" id="rb">Restore</button> <button class="btn">Close</button></p><input type="file" id="rf" accept=".json" hidden></form></dialog>
+<dialog id="od"><form method="dialog"><div id="odc"></div><p><button class="btn" id="os">Send to Telegram</button> <button class="btn">Close</button></p></form></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/*PARSER*/
+const ln=a=>{const m={};a.forEach(i=>(m[Math.round(i.y/2)]??=[]).push(i));return Object.keys(m).sort((a,b)=>b-a).map(k=>m[k].sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '))};
+const iso=d=>d.split('.').reverse().join('-');
+function lab(it,W){
+ const f=re=>it.find(i=>re.test(i.s)),sub=f(/^\d{15,20}_\d+$/);if(!sub)return null;
+ const [orderNo,so]=sub.s.split('_'),yC=f(/^Customer Address$/).y,yU=f(/^If undelivered/).y;
+ const cl=ln(it.filter(i=>i.x<W*.43&&i.y<yC-2&&i.y>yU+2));
+ let k=cl.length-1,last=cl[k]||'';if(/^\d{6}$/.test(last)&&k>1)last=cl[k-1]+' '+last;
+ const m=last.match(/^(.*?),\s*(.*?),?\s*(\d{6})$/)||[];
+ const hd=f(/^(COD|Prepaid)/),R=it.filter(i=>i.x>W*.43&&i.y<hd.y-2&&i.y>hd.y-80).sort((a,b)=>b.h-a.h);
+ const sk=f(/^SKU$/),H=['SKU','Size','Qty','Color','Order No.'].map(t=>it.find(i=>i.s===t&&Math.abs(i.y-sk.y)<2)),c={};
+ it.filter(i=>i.y<sk.y-2&&i.y>sk.y-30).forEach(i=>{let j=0;H.forEach((h,q)=>{if(h&&h.x<=i.x+3)j=q});c[j]=(c[j]?c[j]+' ':'')+i.s});
+ const dt=it.filter(i=>/^\d{2}\.\d{2}\.\d{4}$/.test(i.s)).sort((a,b)=>a.x-b.x),inv=it.find(i=>Math.abs(i.y-dt[0].y)<2&&/^[A-Za-z]+\d+$/.test(i.s));
+ const dh=f(/^Description$/),qh=it.find(i=>i.s==='Qty'&&Math.abs(i.y-dh.y)<2),oc=f(/^Other Charges$/),end=f(/^This is a computer/);
+ const rs=it.filter(i=>/^Rs\.[\d.,]+$/.test(i.s)&&i.y<dh.y&&i.y>(end?end.y:0)).sort((a,b)=>Math.abs(a.y-b.y)<2?a.x-b.x:b.y-a.y).map(i=>+i.s.slice(3).replace(/,/g,''));
+ const title=s=>s.replace(/\w\S*/g,w=>w[0].toUpperCase()+w.slice(1).toLowerCase());
+ return{id:orderNo+'_'+so,orderNo,invoice:inv?inv.s:'',date:iso(dt[0].s),invDate:iso(dt[1]?dt[1].s:dt[0].s),
+  name:cl[0]||'',city:title((m[1]||'').trim()),state:title((m[2]||'').trim()),pin:m[3]||(last.match(/\d{6}/)||[''])[0],
+  pay:it.some(i=>/^COD/i.test(i.s))?'COD':'Prepaid',courier:R[0]?R[0].s:'',awb:(it.find(i=>/^\d{14,16}$/.test(i.s)&&i.x>W*.43)||{}).s||'',
+  sku:c[0]||'',size:c[1]||'',qty:+c[2]||1,color:c[3]||'',
+  product:ln(it.filter(i=>i.x<qh.x-2&&i.y<dh.y-2&&i.y>oc.y+2)).join(' '),
+  gross:rs[0]||0,disc:rs[1]||0,price:rs[2]||0,other:rs[5]||0,total:rs[6]||rs[2]||0,st:'Active'};
+}
+/*END*/
+const wk=fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js').then(r=>r.blob()).then(b=>pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(b));
+async function parse(file){await wk;const buf=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise,out=[];
+ for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),tc=await pg.getTextContent(),
+  it=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],h:i.height}));
+  try{const r=lab(it,pg.view[2]);if(r){out.push(r);LAB[r.id]={buf,pg:p-1}}}catch(e){console.warn(e)}}return out}
+/* storage: IndexedDB cache + optional Firestore */
+let DB=new Map(),idb,FILT=[],ITEMS=[],LAB={},fb=null,LN=[],LD=[],KEYS=new Set(),BOT={};
+const open=()=>new Promise(r=>{const q=indexedDB.open('mot',1);q.onupgradeneeded=()=>{q.result.createObjectStore('o',{keyPath:'id'});q.result.createObjectStore('m')};q.onsuccess=()=>r(q.result)});
+const T=(s,m,f)=>new Promise((res,rej)=>{const t=idb.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)});
+const meta=(k,v)=>v===undefined?T('m','readonly',o=>o.get(k)):T('m','readwrite',o=>o.put(v,k));
+const putRows=rows=>T('o','readwrite',o=>rows.forEach(x=>o.put(x)));
+const tg=window.Telegram&&Telegram.WebApp,inTG=!!(tg&&tg.initData),CS=inTG?tg.CloudStorage:null,SS=inTG&&tg.SecureStorage?tg.SecureStorage:null;
+const P=(o,m,...a)=>new Promise(r=>{const t=setTimeout(()=>r(null),8000);try{o[m](...a,(e,v)=>{clearTimeout(t);r(e?null:v)})}catch(e){clearTimeout(t);r(null)}});
+const ST=new Set(['Device']),on=n=>{ST.add(n);$('#mode').textContent='Saved: '+[...ST].join(' + ')},mode=t=>$('#mode').textContent=t,haptic=()=>tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'),toast=t=>inTG&&tg.showAlert?tg.showAlert(t):alert(t);
+const kvS=(k,v)=>SS?P(SS,'setItem',k,v):CS?P(CS,'setItem',k,v):localStorage.setItem('m_'+k,v),kvG=k=>SS?P(SS,'getItem',k):CS?P(CS,'getItem',k):localStorage.getItem('m_'+k);
+const zip=async s=>{const u=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t)};
+const unzip=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+const F='id invoice date name city state pin pay courier awb sku size qty color price gross disc other total st upd orderNo invDate product'.split(' ');
+async function enc(rs){const s=await zip(JSON.stringify(rs.map(r=>F.map(k=>r[k]??''))));return s.length<=3900||rs.length<2?[s]:[...await enc(rs.slice(0,rs.length>>1)),...await enc(rs.slice(rs.length>>1))]}
+async function saveMonth(m){const rs=[...DB.values()].filter(r=>r.date.slice(0,7)===m).sort((a,b)=>a.id<b.id?-1:1),ch=[];
+ for(let i=0;i<rs.length;i+=40)ch.push(...await enc(rs.slice(i,i+40)));
+ for(let i=0;i<ch.length;i++){await P(CS,'setItem',`o${m}_${i}`,ch[i]);KEYS.add(`o${m}_${i}`)}
+ const del=[...KEYS].filter(k=>k.startsWith('o'+m+'_')&&+k.split('_')[1]>=ch.length);if(del.length){await P(CS,'removeItems',del);del.forEach(k=>KEYS.delete(k))}}
+async function cloud(){if(!CS)return;
+ const keys=(await P(CS,'getKeys'))||[];keys.forEach(k=>KEYS.add(k));const ok=keys.filter(k=>/^o\d{4}-\d{2}_\d+$/.test(k)),cnt={};
+ for(let i=0;i<ok.length;i+=20){const v=await P(CS,'getItems',ok.slice(i,i+20));for(const k in v||{})try{for(const a of JSON.parse(await unzip(v[k]))){const r={};F.forEach((f,j)=>r[f]=a[j]);r.qty=+r.qty;['price','gross','disc','other','total','upd'].forEach(f=>r[f]=+r[f]);const m=r.date.slice(0,7);cnt[m]=(cnt[m]||0)+1;const o=DB.get(r.id);if(!o||o.upd<=r.upd)DB.set(r.id,r)}}catch(e){console.warn(e)}}
+ for(const m of new Set([...DB.values()].map(r=>r.date.slice(0,7))))if([...DB.values()].filter(r=>r.date.slice(0,7)===m).length!==(cnt[m]||0))await saveMonth(m);
+ await putRows([...DB.values()]);render();on('Telegram')}
+async function save(rows){rows.forEach(x=>x.upd=Date.now());await putRows(rows);rows.forEach(x=>x.del?DB.delete(x.id):DB.set(x.id,x));haptic();
+ if(CS)try{for(const m of new Set(rows.map(r=>r.date.slice(0,7))))await saveMonth(m);on('Telegram')}catch(e){mode('Telegram storage error')}
+ if(fb)try{await fpush(rows);on('Firebase')}catch(e){console.error(e);mode('Firebase error')}}
+/* firebase: optional second copy */
+const FBC=JSON.parse(localStorage.fbcfg||'null'),load=u=>new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=j;document.head.append(x)});
+async function fpush(rows){for(let i=0;i<rows.length;i+=400){const b=fb.batch();rows.slice(i,i+400).forEach(x=>b.set(fb.collection('orders').doc(x.id),x));await b.commit()}}
+async function fbInit(){if(!FBC)return;try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await load(b+'firebase-app-compat.js');await load(b+'firebase-firestore-compat.js');firebase.initializeApp(FBC);fb=firebase.firestore();
+ const last=(await meta('last'))||0,q=await fb.collection('orders').where('upd','>',last).orderBy('upd').get(),ch=[];let mx=last;q.forEach(d=>{const x=d.data();mx=Math.max(mx,x.upd);ch.push(x)});
+ ch.forEach(x=>{const o=DB.get(x.id);if(x.del)DB.delete(x.id);else if(!o||o.upd<=x.upd)DB.set(x.id,x)});await putRows(ch);await meta('last',mx);
+ if(!await meta('fbpushed')){await fpush([...DB.values()]);await meta('fbpushed',1)}on('Firebase');render()}catch(e){console.error(e);fb=null;mode('Firebase error: check config and rules')}}
+/* telegram bot: reports, files */
+const ready=()=>BOT.tok&&BOT.chat,fdo=o=>{const f=new FormData();for(const k in o)f.append(k,o[k]);return f};
+async function tsend(m,fd){const r=await fetch(`https://api.telegram.org/bot${BOT.tok}/${m}`,{method:'POST',body:fd}).then(r=>r.json());if(!r.ok)throw new Error(r.description);return r}
+const tmsg=t=>tsend('sendMessage',fdo({chat_id:BOT.chat,text:t,parse_mode:'HTML'}));
+async function deliver(b,n,c){if(ready())try{await tsend('sendDocument',fdo({chat_id:BOT.chat,caption:c||'',document:new File([b],n)}));haptic();return toast('Sent to your Telegram chat')}catch(e){toast('Telegram error: '+e.message)}
+ if(!inTG){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()}else if(!ready())toast('Add your bot token in Telegram settings to get files here.')}
+function report(){const t=ld(Date.now()),a=[...DB.values()].filter(r=>r.date===t),L=a.filter(live),m={};L.forEach(r=>m[r.sku]=(m[r.sku]||0)+r.qty);
+ return `<b>Meesho report ${t}</b>\nOrders ${a.length}, units ${L.reduce((x,r)=>x+r.qty,0)}, sales ${inr(L.reduce((x,r)=>x+r.price,0))}\nCOD ${L.filter(r=>r.pay==='COD').length}, Prepaid ${L.filter(r=>r.pay!=='COD').length}\n`+Object.entries(m).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`${k}: ${v}`).join('\n')}
+async function sheet(items){const {PDFDocument}=PDFLib,out=await PDFDocument.create(),W=841.89,H=595.28,m=14;let pg;
+ for(let i=0;i<items.length;i++){if(i%2==0)pg=out.addPage([W,H]);const src=(await PDFDocument.load(items[i].buf)).getPage(items[i].pg),{width:w,height:h}=src.getSize(),
+  bx={left:w*.016,right:w*.99,bottom:h*.285,top:h*.985},bw=bx.right-bx.left,bh=bx.top-bx.bottom,e=await out.embedPage(src,bx),k=Math.min((W/2-2*m)/bw,(H-2*m)/bh);
+  pg.drawPage(e,{x:(i%2)*W/2+W/4-bw*k/2,y:H/2-bh*k/2,xScale:k,yScale:k})}
+ out.getPages().forEach(p=>p.drawLine({start:{x:W/2,y:0},end:{x:W/2,y:H},thickness:.5,dashArray:[4,4]}));return out.save()}
+async function printSheet(){const ids=[...LN,...($('#pa').checked?LD:[])].filter(i=>LAB[i]&&DB.get(i)&&live(DB.get(i)));
+ if(!ids.length)return toast('Upload label PDFs first. Printing uses the labels uploaded in this session.');
+ deliver(new Blob([await sheet(ids.map(i=>LAB[i]))],{type:'application/pdf'}),'labels-'+ld(Date.now())+'.pdf',ids.length+' labels, 2 per page. Print on A4 landscape at 100%.')}
+const theme=()=>{const t=tg&&tg.themeParams;if(!inTG||!t||!t.bg_color)return;const s=document.documentElement.style;[['--bg',t.secondary_bg_color||t.bg_color],['--c',t.bg_color],['--ink',t.text_color],['--m',t.hint_color],['--a',t.button_color]].forEach(([k,v])=>v&&s.setProperty(k,v));tg.setHeaderColor&&tg.setHeaderColor('bg_color')};
+async function lock(){if(!BOT.lock||!inTG||!tg.BiometricManager)return;const b=tg.BiometricManager;document.body.style.visibility='hidden';await new Promise(r=>b.init(r));
+ if(b.isBiometricAvailable){if(!b.isAccessGranted)await new Promise(r=>b.requestAccess({reason:'Protect your orders'},r));if(!await new Promise(r=>b.authenticate({reason:'Open Order Tracker'},r)))return tg.close()}
+ document.body.style.visibility=''}
+/* upload */
+async function ingest(files){const lg=$('#log');lg.innerHTML='';const add=(a,b,c)=>lg.insertAdjacentHTML('beforeend',`<div class="${c}"><b>${esc(a)}</b> ${esc(b)}</div>`);
+ const fresh=[],seen=new Set();LD=[];let dup=0,bad=0;$('#sum').textContent='Reading '+files.length+' file(s)...';
+ for(const f of files){try{const rs=await parse(f);if(!rs.length){bad++;add(f.name,'No Meesho label found in this PDF','r1');continue}
+  for(const r of rs){if(DB.has(r.id)||seen.has(r.id)){dup++;LD.push(r.id);add(r.invoice,r.name+' already stored, skipped','mut')}else{seen.add(r.id);fresh.push(r);add(r.invoice,`${r.name}, ${r.sku} x${r.qty}, ${inr(r.price)}`,'g1')}}
+ }catch(e){bad++;add(f.name,'Could not read this file','r1')}}
+ if(fresh.length)await save(fresh);
+ LN=fresh.map(r=>r.id);$('#sum').textContent=`${fresh.length} new saved, ${dup} duplicates skipped, ${bad} failed`;render();
+ if(fresh.length){if(inTG){tg.MainButton.setText('Print sheet (2 per page)');tg.MainButton.offClick(printSheet);tg.MainButton.onClick(printSheet);tg.MainButton.show()}if(BOT.auto&&ready())tmsg(`<b>${fresh.length} new orders</b>\n`+fresh.map(r=>`${r.name}, ${r.sku} x${r.qty}, ${inr(r.price)}, ${r.pay}`).join('\n')).catch(console.warn)}}
+/* views */
+const ld=t=>new Date(t-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const live=r=>!['Cancelled','Returned'].includes(r.st);
+const rows=()=>{const a=[...DB.values()],p=$('#pd').value;return p==='all'?a:a.filter(r=>r.date>=ld(Date.now()-(+p-1)*864e5))};
+const bars=(el,l)=>{const mx=Math.max(1,...l.map(x=>x[1]));$(el).innerHTML=l.map(([k,v])=>`<div class="row"><span title="${esc(k)}">${esc(k)}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><em>${v}</em></div>`).join('')||'<p class="mut">No data yet.</p>'};
+function dash(){const a=rows(),L=a.filter(live),s=L.reduce((t,r)=>t+r.price,0),u=L.reduce((t,r)=>t+r.qty,0),cod=L.filter(r=>r.pay==='COD').length;
+ $('#kp').innerHTML=`<div class="card k big"><small>Sales (item amount, cancelled and returned excluded)</small><b>${inr(s)}</b></div>`+[['Orders',a.length],['Units sold',u],['Cancelled or returned',a.length-L.length],['COD share',L.length?Math.round(cod/L.length*100)+'%':'-']].map(([k,v])=>`<div class="card k"><small>${k}</small><b>${v}</b></div>`).join('');
+ const by=f=>{const m={};L.forEach(r=>{const k=f(r)||'Unknown';m[k]=(m[k]||0)+1});return Object.entries(m).sort((x,y)=>y[1]-x[1])};
+ const d=by(r=>r.date).sort((x,y)=>x[0]<y[0]?-1:1).slice(-30),mx=Math.max(1,...d.map(x=>x[1]));
+ $('#day').innerHTML=d.map(([k,v])=>`<div title="${k}: ${v} orders" style="height:${v/mx*100}%"><i>${v}</i></div>`).join('')||'<span class="mut">Upload labels to see daily orders.</span>';
+ bars('#st',by(r=>r.state).slice(0,8));bars('#cr',by(r=>r.courier));bars('#py',by(r=>r.pay))}
+function items(){const m={};[...DB.values()].forEach(r=>m[r.sku]??={sku:r.sku,name:r.product,o:0,u:0,s:0,x:0});
+ rows().forEach(r=>{const t=m[r.sku];if(live(r)){t.o++;t.u+=r.qty;t.s+=r.price}else t.x++});
+ ITEMS=Object.values(m).sort((x,y)=>y.u-x.u||y.s-x.s);const mx=Math.max(1,ITEMS[0]?.u||1);
+ $('#ib').innerHTML=ITEMS.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t.sku)}</b></td><td style="max-width:300px">${esc(t.name.slice(0,70))}</td><td class="n">${t.u}</td><td style="width:120px"><div class="bar"><i style="width:${t.u/mx*100}%"></i></div></td><td class="n">${t.o}</td><td class="n">${inr(t.s)}</td><td class="n">${t.x}</td><td>${t.u?(i<3?'<span class="tag g1">Best seller</span>':''):'<span class="tag r1">No sales</span>'}</td></tr>`).join('')||'<tr><td colspan="9" class="mut">No items yet. Upload labels first.</td></tr>'}
+function ords(){const q=$('#q').value.toLowerCase(),s=$('#fs').value,p=$('#fp').value;
+ FILT=rows().filter(r=>(!s||r.st===s)&&(!p||r.pay===p)&&(!q||[r.name,r.sku,r.invoice,r.orderNo,r.awb,r.city,r.state,r.product].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.upd-a.upd);
+ $('#oc').textContent=FILT.length+' orders';
+ $('#ob').innerHTML=FILT.slice(0,400).map(r=>`<tr data-r="${r.id}"><td>${r.date}</td><td>${esc(r.invoice)}</td><td>${esc(r.name)}<br><span class="mut">${esc(r.city)}, ${esc(r.state)} ${r.pin}</span></td><td>${esc(r.sku)}<br><span class="mut">${esc(r.color)}</span></td><td class="n">${r.qty}</td><td class="n">${inr(r.price)}</td><td>${r.pay}</td><td>${esc(r.courier)}</td>
+ <td><select data-id="${r.id}">${['Active','Delivered','Returned','Cancelled'].map(x=>`<option${x===r.st?' selected':''}>${x}</option>`).join('')}</select></td><td><button class="btn" data-del="${r.id}" aria-label="Delete">x</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut">No orders match.</td></tr>'}
+const render=()=>{dash();items();ords()};
+/* export */
+function exportXl(){const wb=XLSX.utils.book_new(),L=rows().filter(live),d={};
+ L.forEach(r=>{const t=d[r.date]??={Date:r.date,Orders:0,Units:0,Sales:0,COD:0,Prepaid:0};t.Orders++;t.Units+=r.qty;t.Sales+=r.price;t[r.pay]++});
+ const add=(n,j)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(j),n);
+ add('Orders',FILT.map(r=>({Date:r.date,Invoice:r.invoice,'Order No':r.orderNo,Customer:r.name,City:r.city,State:r.state,Pincode:r.pin,SKU:r.sku,Product:r.product,Color:r.color,Qty:r.qty,Gross:r.gross,Discount:r.disc,'Item Amount':r.price,'Other Charges':r.other,Total:r.total,Payment:r.pay,Courier:r.courier,AWB:r.awb,Status:r.st})));
+ add('Items',ITEMS.map((t,i)=>({Rank:i+1,SKU:t.sku,Product:t.name,Units:t.u,Orders:t.o,Sales:t.s,'Cancelled/Returned':t.x})));
+ add('Daily',Object.values(d).sort((a,b)=>a.Date<b.Date?-1:1));deliver(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]),'meesho-orders-'+ld(Date.now())+'.xlsx','Orders export')}
+/* events */
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
+const dz=$('#dz'),fi=$('#fi');fi.onchange=()=>{ingest([...fi.files]);fi.value=''};dz.onkeydown=e=>{if(e.key==='Enter')fi.click()};
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('h')};dz.ondragleave=()=>dz.classList.remove('h');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('h');ingest([...e.dataTransfer.files].filter(f=>/pdf$/i.test(f.name)))};
+['#pd','#fs','#fp'].forEach(s=>$(s).onchange=render);$('#q').oninput=ords;$('#xl').onclick=exportXl;
+$('#ob').onchange=e=>{const r=DB.get(e.target.dataset.id);if(r){r.st=e.target.value;save([r]).then(render);if(BOT.auto&&ready())tmsg(`Order ${esc(r.invoice)} (${esc(r.name)}): <b>${r.st}</b>`).catch(console.warn)}};
+let cur;$('#ob').onclick=e=>{const id=e.target.dataset.del,r=id&&DB.get(id);if(r){const go=()=>{r.del=true;save([r]).then(render)};return inTG&&tg.showConfirm?tg.showConfirm('Delete '+r.name+' ('+r.invoice+')?',y=>y&&go()):confirm('Delete '+r.name+'?')&&go()}
+ const tr=e.target.closest('tr[data-r]');if(!tr||e.target.closest('select'))return;cur=DB.get(tr.dataset.r);if(!cur)return;
+ $('#odc').innerHTML=`<b>${esc(cur.name)}</b> <span class="tag">${cur.pay}</span><table>`+[['Invoice',cur.invoice],['Order no',cur.orderNo],['AWB',cur.awb+' ('+cur.courier+')'],['Date',cur.date],['Place',cur.city+', '+cur.state+' '+cur.pin],['Item',cur.sku+' x'+cur.qty+' '+cur.color],['Product',cur.product],['Gross / discount',inr(cur.gross)+' / '+inr(cur.disc)],['Item amount',inr(cur.price)],['Other charges',inr(cur.other)],['Customer pays',inr(cur.total)],['Status',cur.st]].map(([k,v])=>`<tr><td class="mut">${k}</td><td>${esc(v)}</td></tr>`).join('')+'</table>';$('#od').showModal()};
+$('#os').onclick=e=>{e.preventDefault();if(!ready())return toast('Add bot token in Telegram settings.');tmsg(`<b>${esc(cur.name)}</b>, ${esc(cur.city)}\n${esc(cur.sku)} x${cur.qty}, ${inr(cur.price)}, ${cur.pay}\n${esc(cur.courier)} AWB ${cur.awb}\nInvoice ${esc(cur.invoice)}, ${cur.st}`).then(haptic).catch(x=>toast(x.message))};
+$('#pr').onclick=printSheet;$('#sr').onclick=()=>ready()?tmsg(report()).then(haptic).catch(x=>toast(x.message)):toast('Add your bot token in Telegram settings.');
+$('#cl').onclick=()=>{$('#tk').value=BOT.tok||'';$('#ch').value=BOT.chat||'';$('#au').checked=!!BOT.auto;$('#lk').checked=!!BOT.lock;$('#fc').value=FBC?Object.entries(FBC).map(([k,v])=>`${k}: "${v}"`).join(',\n'):'';$('#dg').showModal()};
+$('#sv').onclick=()=>{BOT={tok:$('#tk').value.trim(),chat:$('#ch').value.trim(),auto:$('#au').checked,lock:$('#lk').checked};kvS('bot',JSON.stringify(BOT));const o={};for(const m of $('#fc').value.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];const n=o.projectId&&o.apiKey?JSON.stringify(o):'';if(n!==(localStorage.fbcfg||'')){n?localStorage.fbcfg=n:localStorage.removeItem('fbcfg');setTimeout(()=>location.reload(),400)}};
+$('#ts').onclick=e=>{e.preventDefault();BOT.tok=$('#tk').value.trim();BOT.chat=$('#ch').value.trim();tmsg('Order Tracker connected.').then(()=>toast('Test message sent')).catch(x=>toast(x.message))};
+$('#bk').onclick=e=>{e.preventDefault();deliver(new Blob([JSON.stringify([...DB.values()])]),'orders-backup-'+ld(Date.now())+'.json','Backup of all orders')};
+$('#rb').onclick=e=>{e.preventDefault();$('#rf').click()};$('#rf').onchange=async()=>{try{const a=JSON.parse(await $('#rf').files[0].text());await save(a.filter(r=>r.id&&r.date));render();toast(a.length+' orders restored')}catch(e){toast('Not a valid backup file')}};
+(async()=>{idb=await open();(await T('o','readonly',o=>o.getAll())||[]).forEach(x=>{if(!x.del)DB.set(x.id,x)});
+ try{BOT=JSON.parse(await kvG('bot')||'{}')}catch(e){BOT={}}if(!BOT.chat&&inTG&&tg.initDataUnsafe.user)BOT.chat=String(tg.initDataUnsafe.user.id);
+ if(inTG){tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();theme();if(tg.SettingsButton){tg.SettingsButton.show();tg.SettingsButton.onClick(()=>$('#cl').click())}}
+ await lock();render();cloud();fbInit()})();
+</script></body></html>
