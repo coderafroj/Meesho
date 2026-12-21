@@ -39,7 +39,7 @@ dialog{border:1px solid var(--ln);border-radius:10px;background:var(--c);color:v
 <section id="da"><div class="g" id="kp"></div><div class="card" style="margin-top:14px"><b>Orders per day</b><div id="day" style="margin-top:22px"></div></div>
 <div class="g"><div class="card"><b>Top states</b><div id="st"></div></div><div class="card"><b>Courier</b><div id="cr"></div></div><div class="card"><b>Payment</b><div id="py"></div></div></div></section>
 <section id="it"><div class="card tw"><table><thead><tr><th>#</th><th>SKU</th><th>Product</th><th>Units sold</th><th></th><th>Orders</th><th>Sales</th><th>Cancelled/Returned</th><th></th></tr></thead><tbody id="ib"></tbody></table></div></section>
-<section id="or"><div class="bar2"><input id="q" placeholder="Search name, SKU, invoice, AWB, city"><select id="fs"><option value="">All status</option><option>Active</option><option>Delivered</option><option>Returned</option><option>Cancelled</option></select><select id="fp"><option value="">COD + Prepaid</option><option>COD</option><option>Prepaid</option></select><span class="mut" id="oc"></span></div>
+<section id="or"><div class="bar2"><input id="q" placeholder="Search name, SKU, invoice, AWB, city"><select id="fs"><option value="">All status</option><option>Active</option><option>Delivered</option><option>Returned</option><option>Cancelled</option></select><select id="fp"><option value="">COD + Prepaid</option><option>COD</option><option>Prepaid</option></select><button class="btn" id="dsh">Delete shown</button><span class="mut" id="oc"></span></div>
 <div class="card tw"><table><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Item</th><th>Qty</th><th>Amount</th><th>Pay</th><th>Courier</th><th>Status</th><th></th></tr></thead><tbody id="ob"></tbody></table></div></section>
 </main>
 <dialog id="dg"><form method="dialog"><b>Settings: Telegram and Firebase</b>
@@ -47,7 +47,10 @@ dialog{border:1px solid var(--ln);border-radius:10px;background:var(--c);color:v
 <p><input id="tk" placeholder="Bot token" style="width:100%"></p><p><input id="ch" placeholder="Chat ID (filled automatically inside Telegram)" style="width:100%"></p>
 <label><input type="checkbox" id="au"> Send a message after each upload and every status change</label><br><label><input type="checkbox" id="lk"> Biometric lock when opened in Telegram</label>
 <p><b>Firebase (optional second copy)</b></p><textarea id="fc" placeholder='apiKey: "...", projectId: "..."' style="height:90px"></textarea>
-<p><button class="btn p" id="sv">Save</button> <button class="btn" id="ts">Send test</button> <button class="btn" id="bk">Backup</button> <button class="btn" id="rb">Restore</button> <button class="btn">Close</button></p><input type="file" id="rf" accept=".json" hidden></form></dialog>
+<p><button class="btn p" id="sv">Save</button> <button class="btn" id="ts">Send test</button> <button class="btn" id="bk">Backup</button> <button class="btn" id="rb">Restore</button> <button class="btn">Close</button></p><hr style="border:0;border-top:1px solid var(--ln)"><p><b>Data cleanup</b> <span class="mut">(removes from Device, Telegram and Firebase. Take a Backup first.)</span></p>
+<p><select id="ol"><option value="30">Older than 30 days</option><option value="60">Older than 60 days</option><option value="90">Older than 90 days</option><option value="180">Older than 180 days</option><option value="365">Older than 1 year</option></select> <button class="btn" id="do">Delete old orders</button></p>
+<p><label>Auto-delete on open: <select id="ac"><option value="0">Off</option><option value="90">Older than 90 days</option><option value="180">Older than 180 days</option><option value="365">Older than 1 year</option></select></label> <span class="mut">(press Save)</span></p>
+<p><button class="btn" id="da2" style="color:var(--r)">Delete everything</button></p><input type="file" id="rf" accept=".json" hidden></form></dialog>
 <dialog id="od"><form method="dialog"><div id="odc"></div><p><button class="btn" id="os">Send to Telegram</button> <button class="btn">Close</button></p></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -119,6 +122,14 @@ async function fbInit(){if(!FBC)return;try{const b='https://www.gstatic.com/fire
  const last=(await meta('last'))||0,q=await fb.collection('orders').where('upd','>',last).orderBy('upd').get(),ch=[];let mx=last;q.forEach(d=>{const x=d.data();mx=Math.max(mx,x.upd);ch.push(x)});
  ch.forEach(x=>{const o=DB.get(x.id);if(x.del)DB.delete(x.id);else if(!o||o.upd<=x.upd)DB.set(x.id,x)});await putRows(ch);await meta('last',mx);
  if(!await meta('fbpushed')){await fpush([...DB.values()]);await meta('fbpushed',1)}on('Firebase');render()}catch(e){console.error(e);fb=null;mode('Firebase error: check config and rules')}}
+/* delete: device + telegram + firebase */
+const ask=(m,f)=>inTG&&tg.showConfirm?tg.showConfirm(m,y=>y&&f()):confirm(m)&&f();
+async function purge(list,quiet){if(!list.length)return;const ids=list.map(r=>r.id),ms=new Set(list.map(r=>r.date.slice(0,7))),t=Date.now();
+ ids.forEach(i=>DB.delete(i));await T('o','readwrite',o=>ids.forEach(i=>o.delete(i)));
+ try{if(CS)for(const m of ms)await saveMonth(m);
+  if(fb)for(let i=0;i<list.length;i+=400){const b=fb.batch();list.slice(i,i+400).forEach(r=>b.set(fb.collection('orders').doc(r.id),{id:r.id,date:r.date,upd:t,del:true}));await b.commit()}}
+ catch(e){console.error(e);toast('Deleted here, but cloud delete failed: '+e.message)}
+ render();if(!quiet){haptic();toast(ids.length+' orders deleted')}}
 /* telegram bot: reports, files */
 const ready=()=>BOT.tok&&BOT.chat,fdo=o=>{const f=new FormData();for(const k in o)f.append(k,o[k]);return f};
 async function tsend(m,fd){const r=await fetch(`https://api.telegram.org/bot${BOT.tok}/${m}`,{method:'POST',body:fd}).then(r=>r.json());if(!r.ok)throw new Error(r.description);return r}
@@ -183,18 +194,22 @@ dz.ondragover=e=>{e.preventDefault();dz.classList.add('h')};dz.ondragleave=()=>d
 dz.ondrop=e=>{e.preventDefault();dz.classList.remove('h');ingest([...e.dataTransfer.files].filter(f=>/pdf$/i.test(f.name)))};
 ['#pd','#fs','#fp'].forEach(s=>$(s).onchange=render);$('#q').oninput=ords;$('#xl').onclick=exportXl;
 $('#ob').onchange=e=>{const r=DB.get(e.target.dataset.id);if(r){r.st=e.target.value;save([r]).then(render);if(BOT.auto&&ready())tmsg(`Order ${esc(r.invoice)} (${esc(r.name)}): <b>${r.st}</b>`).catch(console.warn)}};
-let cur;$('#ob').onclick=e=>{const id=e.target.dataset.del,r=id&&DB.get(id);if(r){const go=()=>{r.del=true;save([r]).then(render)};return inTG&&tg.showConfirm?tg.showConfirm('Delete '+r.name+' ('+r.invoice+')?',y=>y&&go()):confirm('Delete '+r.name+'?')&&go()}
+let cur;$('#ob').onclick=e=>{const id=e.target.dataset.del,r=id&&DB.get(id);if(r){const go=()=>purge([r]);return inTG&&tg.showConfirm?tg.showConfirm('Delete '+r.name+' ('+r.invoice+')?',y=>y&&go()):confirm('Delete '+r.name+'?')&&go()}
  const tr=e.target.closest('tr[data-r]');if(!tr||e.target.closest('select'))return;cur=DB.get(tr.dataset.r);if(!cur)return;
  $('#odc').innerHTML=`<b>${esc(cur.name)}</b> <span class="tag">${cur.pay}</span><table>`+[['Invoice',cur.invoice],['Order no',cur.orderNo],['AWB',cur.awb+' ('+cur.courier+')'],['Date',cur.date],['Place',cur.city+', '+cur.state+' '+cur.pin],['Item',cur.sku+' x'+cur.qty+' '+cur.color],['Product',cur.product],['Gross / discount',inr(cur.gross)+' / '+inr(cur.disc)],['Item amount',inr(cur.price)],['Other charges',inr(cur.other)],['Customer pays',inr(cur.total)],['Status',cur.st]].map(([k,v])=>`<tr><td class="mut">${k}</td><td>${esc(v)}</td></tr>`).join('')+'</table>';$('#od').showModal()};
 $('#os').onclick=e=>{e.preventDefault();if(!ready())return toast('Add bot token in Telegram settings.');tmsg(`<b>${esc(cur.name)}</b>, ${esc(cur.city)}\n${esc(cur.sku)} x${cur.qty}, ${inr(cur.price)}, ${cur.pay}\n${esc(cur.courier)} AWB ${cur.awb}\nInvoice ${esc(cur.invoice)}, ${cur.st}`).then(haptic).catch(x=>toast(x.message))};
-$('#pr').onclick=printSheet;$('#sr').onclick=()=>ready()?tmsg(report()).then(haptic).catch(x=>toast(x.message)):toast('Add your bot token in Telegram settings.');
-$('#cl').onclick=()=>{$('#tk').value=BOT.tok||'';$('#ch').value=BOT.chat||'';$('#au').checked=!!BOT.auto;$('#lk').checked=!!BOT.lock;$('#fc').value=FBC?Object.entries(FBC).map(([k,v])=>`${k}: "${v}"`).join(',\n'):'';$('#dg').showModal()};
-$('#sv').onclick=()=>{BOT={tok:$('#tk').value.trim(),chat:$('#ch').value.trim(),auto:$('#au').checked,lock:$('#lk').checked};kvS('bot',JSON.stringify(BOT));const o={};for(const m of $('#fc').value.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];const n=o.projectId&&o.apiKey?JSON.stringify(o):'';if(n!==(localStorage.fbcfg||'')){n?localStorage.fbcfg=n:localStorage.removeItem('fbcfg');setTimeout(()=>location.reload(),400)}};
+$('#pr').onclick=printSheet;
+$('#dsh').onclick=()=>FILT.length&&ask(`Delete the ${FILT.length} orders shown? This removes them from Device, Telegram and Firebase.`,()=>purge([...FILT]));
+$('#do').onclick=e=>{e.preventDefault();const d=ld(Date.now()-$('#ol').value*864e5),l=[...DB.values()].filter(r=>r.date<d);l.length?ask(`Delete ${l.length} orders older than ${$('#ol').value} days?`,()=>purge(l)):toast('No orders that old.')};
+$('#da2').onclick=e=>{e.preventDefault();const n=DB.size;n?ask(`Delete ALL ${n} orders?`,()=>ask('Really sure? This cannot be undone.',()=>purge([...DB.values()]))):toast('Nothing to delete.')};
+$('#sr').onclick=()=>ready()?tmsg(report()).then(haptic).catch(x=>toast(x.message)):toast('Add your bot token in Telegram settings.');
+$('#cl').onclick=()=>{$('#tk').value=BOT.tok||'';$('#ch').value=BOT.chat||'';$('#au').checked=!!BOT.auto;$('#lk').checked=!!BOT.lock;$('#ac').value=BOT.ac||0;$('#fc').value=FBC?Object.entries(FBC).map(([k,v])=>`${k}: "${v}"`).join(',\n'):'';$('#dg').showModal()};
+$('#sv').onclick=()=>{BOT={tok:$('#tk').value.trim(),chat:$('#ch').value.trim(),auto:$('#au').checked,lock:$('#lk').checked,ac:+$('#ac').value};kvS('bot',JSON.stringify(BOT));const o={};for(const m of $('#fc').value.matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];const n=o.projectId&&o.apiKey?JSON.stringify(o):'';if(n!==(localStorage.fbcfg||'')){n?localStorage.fbcfg=n:localStorage.removeItem('fbcfg');setTimeout(()=>location.reload(),400)}};
 $('#ts').onclick=e=>{e.preventDefault();BOT.tok=$('#tk').value.trim();BOT.chat=$('#ch').value.trim();tmsg('Order Tracker connected.').then(()=>toast('Test message sent')).catch(x=>toast(x.message))};
 $('#bk').onclick=e=>{e.preventDefault();deliver(new Blob([JSON.stringify([...DB.values()])]),'orders-backup-'+ld(Date.now())+'.json','Backup of all orders')};
 $('#rb').onclick=e=>{e.preventDefault();$('#rf').click()};$('#rf').onchange=async()=>{try{const a=JSON.parse(await $('#rf').files[0].text());await save(a.filter(r=>r.id&&r.date));render();toast(a.length+' orders restored')}catch(e){toast('Not a valid backup file')}};
 (async()=>{idb=await open();(await T('o','readonly',o=>o.getAll())||[]).forEach(x=>{if(!x.del)DB.set(x.id,x)});
  try{BOT=JSON.parse(await kvG('bot')||'{}')}catch(e){BOT={}}if(!BOT.chat&&inTG&&tg.initDataUnsafe.user)BOT.chat=String(tg.initDataUnsafe.user.id);
  if(inTG){tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();theme();if(tg.SettingsButton){tg.SettingsButton.show();tg.SettingsButton.onClick(()=>$('#cl').click())}}
- await lock();render();cloud();fbInit()})();
+ await lock();render();Promise.all([cloud(),fbInit()]).then(()=>BOT.ac&&purge([...DB.values()].filter(r=>r.date<ld(Date.now()-BOT.ac*864e5)),1))})();
 </script></body></html>
