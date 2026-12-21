@@ -27,11 +27,18 @@ dialog{border:1px solid var(--ln);border-radius:10px;background:var(--c);color:v
 .ctl{display:flex;gap:8px;width:100%}.ctl select{flex:1}.tag{max-width:100%}
 @media(min-width:700px){.ctl{width:auto}}
 @media(max-width:699px){header{padding:10px 14px}h1{font-size:17px;min-width:0}nav{position:fixed;bottom:0;left:0;right:0;z-index:9;background:var(--c);border-top:1px solid var(--ln);padding:6px 8px calc(6px + env(safe-area-inset-bottom));max-width:none;justify-content:space-around;flex-wrap:nowrap}nav button{flex:1;padding:11px 2px}main{padding:14px 14px 96px}.row{grid-template-columns:92px 1fr 40px}.k.big{grid-column:auto}.drop{padding:30px 14px}}
+.sb{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:20;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px #0005}.sb[hidden]{display:none}
+#tt{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90%;text-align:center}#tt.on{opacity:1;transform:translate(-50%,0)}
+dialog{max-height:88vh;overflow:auto}.bar2 input{flex:1;min-width:150px}nav .tag{margin-left:4px;font-size:11px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--a)}
+@media(max-width:699px){.sb{bottom:78px;width:calc(100% - 24px);justify-content:space-between}#tt{bottom:130px}
+#or table,#or tbody,#or tr,#or td{display:block}#or thead{display:none}#or .card{background:none;border:0;padding:0}#or tr{background:var(--c);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:10px;position:relative}
+#or td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:14px;text-align:right}#or td::before{content:attr(data-l);color:var(--m);text-align:left;flex:none}#or td:first-child{position:absolute;top:8px;right:10px;padding:0}#or td:first-child::before{content:none}#or td:last-child{justify-content:flex-end}
+#it th:nth-child(3),#it td:nth-child(3),#it th:nth-child(5),#it td:nth-child(5),#it th:nth-child(6),#it td:nth-child(6){display:none}}
 </style></head><body>
 <header><h1>Meesho <span>Order Tracker</span></h1><span class="tag" id="mode">Saved: Device</span>
 <div class="ctl"><select id="pd" aria-label="Period"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all" selected>All time</option></select>
 <button class="btn" id="cl">Settings</button><button class="btn p" id="xl">Excel</button></div></header>
-<nav><button data-t="up" class="on">Upload</button><button data-t="da">Dashboard</button><button data-t="it">Items</button><button data-t="or">Orders</button></nav>
+<nav><button data-t="up" class="on">Upload</button><button data-t="da">Dashboard</button><button data-t="it">Items</button><button data-t="or">Orders <span class="tag" id="nb">0</span></button></nav>
 <main>
 <section id="up" class="on"><label class="drop" id="dz" tabindex="0"><span class="ic">+</span><b>Add Meesho label PDFs</b><p class="mut">Tap to choose, or drag and drop. Many PDFs at once is fine. Only the order data is saved, never the PDF. The same order twice is skipped.</p><span class="btn p">Choose PDFs</span><input type="file" id="fi" accept=".pdf,application/pdf" multiple hidden></label>
 <div class="bar2" style="margin-top:14px"><button class="btn p" id="pr">Print sheet (2 per page)</button><label><input type="checkbox" id="pa"> include duplicates</label><button class="btn" id="sr">Send today report to Telegram</button></div>
@@ -40,8 +47,9 @@ dialog{border:1px solid var(--ln);border-radius:10px;background:var(--c);color:v
 <div class="g"><div class="card"><b>Top states</b><div id="st"></div></div><div class="card"><b>Courier</b><div id="cr"></div></div><div class="card"><b>Payment</b><div id="py"></div></div></div></section>
 <section id="it"><div class="card tw"><table><thead><tr><th>#</th><th>SKU</th><th>Product</th><th>Units sold</th><th></th><th>Orders</th><th>Sales</th><th>Cancelled/Returned</th><th></th></tr></thead><tbody id="ib"></tbody></table></div></section>
 <section id="or"><div class="bar2"><input id="q" placeholder="Search name, SKU, invoice, AWB, city"><select id="fs"><option value="">All status</option><option>Active</option><option>Delivered</option><option>Returned</option><option>Cancelled</option></select><select id="fp"><option value="">COD + Prepaid</option><option>COD</option><option>Prepaid</option></select><button class="btn" id="dsh">Delete shown</button><span class="mut" id="oc"></span></div>
-<div class="card tw"><table><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Item</th><th>Qty</th><th>Amount</th><th>Pay</th><th>Courier</th><th>Status</th><th></th></tr></thead><tbody id="ob"></tbody></table></div></section>
+<div class="card tw"><table><thead><tr><th><input type="checkbox" id="sa" aria-label="Select all"></th><th>Date</th><th>Invoice</th><th>Customer</th><th>Item</th><th>Qty</th><th>Amount</th><th>Pay</th><th>Courier</th><th>Status</th><th></th></tr></thead><tbody id="ob"></tbody></table></div></section>
 </main>
+<div class="sb" id="sb" hidden><b id="sn"></b><span><button class="btn" id="sx">Clear</button> <button class="btn p" id="sd">Delete selected</button></span></div><div id="tt" role="status"></div>
 <dialog id="dg"><form method="dialog"><b>Settings: Telegram and Firebase</b>
 <p class="mut">Make a bot with @BotFather and paste its token. Reports, Excel and print PDFs arrive in your Telegram chat. The token stays in Telegram secure storage.</p>
 <p><input id="tk" placeholder="Bot token" style="width:100%"></p><p><input id="ch" placeholder="Chat ID (filled automatically inside Telegram)" style="width:100%"></p>
@@ -90,14 +98,14 @@ async function parse(file){await wk;const buf=await file.arrayBuffer(),pdf=await
   it=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],h:i.height}));
   try{const r=lab(it,pg.view[2]);if(r){out.push(r);LAB[r.id]={buf,pg:p-1}}}catch(e){console.warn(e)}}return out}
 /* storage: IndexedDB cache + optional Firestore */
-let DB=new Map(),idb,FILT=[],ITEMS=[],LAB={},fb=null,LN=[],LD=[],KEYS=new Set(),BOT={};
+let DB=new Map(),idb,FILT=[],ITEMS=[],LAB={},SEL=new Set(),fb=null,LN=[],LD=[],KEYS=new Set(),BOT={};
 const open=()=>new Promise(r=>{const q=indexedDB.open('mot',1);q.onupgradeneeded=()=>{q.result.createObjectStore('o',{keyPath:'id'});q.result.createObjectStore('m')};q.onsuccess=()=>r(q.result)});
 const T=(s,m,f)=>new Promise((res,rej)=>{const t=idb.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)});
 const meta=(k,v)=>v===undefined?T('m','readonly',o=>o.get(k)):T('m','readwrite',o=>o.put(v,k));
 const putRows=rows=>T('o','readwrite',o=>rows.forEach(x=>o.put(x)));
 const tg=window.Telegram&&Telegram.WebApp,inTG=!!(tg&&tg.initData),CS=inTG?tg.CloudStorage:null,SS=inTG&&tg.SecureStorage?tg.SecureStorage:null;
 const P=(o,m,...a)=>new Promise(r=>{const t=setTimeout(()=>r(null),8000);try{o[m](...a,(e,v)=>{clearTimeout(t);r(e?null:v)})}catch(e){clearTimeout(t);r(null)}});
-const ST=new Set(['Device']),on=n=>{ST.add(n);$('#mode').textContent='Saved: '+[...ST].join(' + ')},mode=t=>$('#mode').textContent=t,haptic=()=>tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'),toast=t=>inTG&&tg.showAlert?tg.showAlert(t):alert(t);
+const ST=new Set(['Device']),on=n=>{ST.add(n);$('#mode').textContent='Saved: '+[...ST].join(' + ')},mode=t=>$('#mode').textContent=t,haptic=()=>tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'),note=t=>{const e=$('#tt');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3500)},toast=t=>inTG&&tg.showAlert?tg.showAlert(t):note(t);
 const kvS=(k,v)=>SS?P(SS,'setItem',k,v):CS?P(CS,'setItem',k,v):localStorage.setItem('m_'+k,v),kvG=k=>SS?P(SS,'getItem',k):CS?P(CS,'getItem',k):localStorage.getItem('m_'+k);
 const zip=async s=>{const u=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t)};
 const unzip=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
@@ -119,9 +127,11 @@ async function save(rows){rows.forEach(x=>x.upd=Date.now());await putRows(rows);
 const FBC=JSON.parse(localStorage.fbcfg||'null'),load=u=>new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=j;document.head.append(x)});
 async function fpush(rows){for(let i=0;i<rows.length;i+=400){const b=fb.batch();rows.slice(i,i+400).forEach(x=>b.set(fb.collection('orders').doc(x.id),x));await b.commit()}}
 async function fbInit(){if(!FBC)return;try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await load(b+'firebase-app-compat.js');await load(b+'firebase-firestore-compat.js');firebase.initializeApp(FBC);fb=firebase.firestore();
- const last=(await meta('last'))||0,q=await fb.collection('orders').where('upd','>',last).orderBy('upd').get(),ch=[];let mx=last;q.forEach(d=>{const x=d.data();mx=Math.max(mx,x.upd);ch.push(x)});
- ch.forEach(x=>{const o=DB.get(x.id);if(x.del)DB.delete(x.id);else if(!o||o.upd<=x.upd)DB.set(x.id,x)});await putRows(ch);await meta('last',mx);
- if(!await meta('fbpushed')){await fpush([...DB.values()]);await meta('fbpushed',1)}on('Firebase');render()}catch(e){console.error(e);fb=null;mode('Firebase error: check config and rules')}}
+ if(!await meta('fbpushed')){await fpush([...DB.values()]);await meta('fbpushed',1)}
+ let mx=(await meta('last'))||0,first=true;
+ fb.collection('orders').where('upd','>',mx).orderBy('upd').onSnapshot(sn=>{const ch=[],nw=[];sn.docChanges().forEach(c=>{if(c.type==='removed')return;const x=c.doc.data(),o=DB.get(x.id);ch.push(x);mx=Math.max(mx,x.upd);
+  if(x.del)DB.delete(x.id);else if(!o){DB.set(x.id,x);if(!first&&!c.doc.metadata.hasPendingWrites)nw.push(x)}else if(o.upd<=x.upd)DB.set(x.id,x)});
+  first=false;if(ch.length){putRows(ch);meta('last',mx);render()}if(nw.length){haptic();note('New order: '+nw.map(r=>r.name+' ('+r.sku+')').join(', '))}},e=>{console.error(e);mode('Firebase error: check config and rules')});on('Firebase live')}catch(e){console.error(e);fb=null;mode('Firebase error: check config and rules')}}
 /* delete: device + telegram + firebase */
 const ask=(m,f)=>inTG&&tg.showConfirm?tg.showConfirm(m,y=>y&&f()):confirm(m)&&f();
 async function purge(list,quiet){if(!list.length)return;const ids=list.map(r=>r.id),ms=new Set(list.map(r=>r.date.slice(0,7))),t=Date.now();
@@ -174,12 +184,13 @@ function items(){const m={};[...DB.values()].forEach(r=>m[r.sku]??={sku:r.sku,na
  rows().forEach(r=>{const t=m[r.sku];if(live(r)){t.o++;t.u+=r.qty;t.s+=r.price}else t.x++});
  ITEMS=Object.values(m).sort((x,y)=>y.u-x.u||y.s-x.s);const mx=Math.max(1,ITEMS[0]?.u||1);
  $('#ib').innerHTML=ITEMS.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t.sku)}</b></td><td style="max-width:300px">${esc(t.name.slice(0,70))}</td><td class="n">${t.u}</td><td style="width:120px"><div class="bar"><i style="width:${t.u/mx*100}%"></i></div></td><td class="n">${t.o}</td><td class="n">${inr(t.s)}</td><td class="n">${t.x}</td><td>${t.u?(i<3?'<span class="tag g1">Best seller</span>':''):'<span class="tag r1">No sales</span>'}</td></tr>`).join('')||'<tr><td colspan="9" class="mut">No items yet. Upload labels first.</td></tr>'}
+function selbar(){[...SEL].forEach(i=>DB.has(i)||SEL.delete(i));$('#sb').hidden=!SEL.size;$('#sn').textContent=SEL.size+' selected';const v=FILT.slice(0,400);$('#sa').checked=v.length>0&&v.every(r=>SEL.has(r.id))}
 function ords(){const q=$('#q').value.toLowerCase(),s=$('#fs').value,p=$('#fp').value;
  FILT=rows().filter(r=>(!s||r.st===s)&&(!p||r.pay===p)&&(!q||[r.name,r.sku,r.invoice,r.orderNo,r.awb,r.city,r.state,r.product].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.upd-a.upd);
- $('#oc').textContent=FILT.length+' orders';
- $('#ob').innerHTML=FILT.slice(0,400).map(r=>`<tr data-r="${r.id}"><td>${r.date}</td><td>${esc(r.invoice)}</td><td>${esc(r.name)}<br><span class="mut">${esc(r.city)}, ${esc(r.state)} ${r.pin}</span></td><td>${esc(r.sku)}<br><span class="mut">${esc(r.color)}</span></td><td class="n">${r.qty}</td><td class="n">${inr(r.price)}</td><td>${r.pay}</td><td>${esc(r.courier)}</td>
- <td><select data-id="${r.id}">${['Active','Delivered','Returned','Cancelled'].map(x=>`<option${x===r.st?' selected':''}>${x}</option>`).join('')}</select></td><td><button class="btn" data-del="${r.id}" aria-label="Delete">x</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut">No orders match.</td></tr>'}
-const render=()=>{dash();items();ords()};
+ $('#oc').textContent=FILT.length+' orders';const L=(l,v)=>`<td data-l="${l}">${v}</td>`;
+ $('#ob').innerHTML=FILT.slice(0,400).map(r=>`<tr data-r="${r.id}"><td><input type="checkbox" data-k="${r.id}"${SEL.has(r.id)?' checked':''} aria-label="Select order"></td>`+L('Date',r.date)+L('Invoice',esc(r.invoice))+L('Customer',`${esc(r.name)}<br><span class="mut">${esc(r.city)}, ${esc(r.state)} ${r.pin}</span>`)+L('Item',`${esc(r.sku)}<br><span class="mut">${esc(r.color)}</span>`)+L('Qty',r.qty)+L('Amount',inr(r.price))+L('Pay',r.pay)+L('Courier',esc(r.courier))
+ +L('Status',`<select data-id="${r.id}">${['Active','Delivered','Returned','Cancelled'].map(x=>`<option${x===r.st?' selected':''}>${x}</option>`).join('')}</select>`)+`<td><button class="btn" data-del="${r.id}" aria-label="Delete order">x</button></td></tr>`).join('')||'<tr><td colspan="11" class="mut">No orders match.</td></tr>';selbar()}
+const render=()=>{dash();items();ords();$('#nb').textContent=DB.size};
 /* export */
 function exportXl(){const wb=XLSX.utils.book_new(),L=rows().filter(live),d={};
  L.forEach(r=>{const t=d[r.date]??={Date:r.date,Orders:0,Units:0,Sales:0,COD:0,Prepaid:0};t.Orders++;t.Units+=r.qty;t.Sales+=r.price;t[r.pay]++});
@@ -188,17 +199,22 @@ function exportXl(){const wb=XLSX.utils.book_new(),L=rows().filter(live),d={};
  add('Items',ITEMS.map((t,i)=>({Rank:i+1,SKU:t.sku,Product:t.name,Units:t.u,Orders:t.o,Sales:t.s,'Cancelled/Returned':t.x})));
  add('Daily',Object.values(d).sort((a,b)=>a.Date<b.Date?-1:1));deliver(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]),'meesho-orders-'+ld(Date.now())+'.xlsx','Orders export')}
 /* events */
-$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
+const go=t=>{if(!$('#'+t))t='up';$$('nav button,section').forEach(x=>x.classList.remove('on'));$('nav [data-t='+t+']').classList.add('on');$('#'+t).classList.add('on');try{history.replaceState(null,'','#'+t)}catch(e){}scrollTo(0,0)};
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));addEventListener('hashchange',()=>go(location.hash.slice(1)));
 const dz=$('#dz'),fi=$('#fi');fi.onchange=()=>{ingest([...fi.files]);fi.value=''};dz.onkeydown=e=>{if(e.key==='Enter')fi.click()};
 dz.ondragover=e=>{e.preventDefault();dz.classList.add('h')};dz.ondragleave=()=>dz.classList.remove('h');
 dz.ondrop=e=>{e.preventDefault();dz.classList.remove('h');ingest([...e.dataTransfer.files].filter(f=>/pdf$/i.test(f.name)))};
 ['#pd','#fs','#fp'].forEach(s=>$(s).onchange=render);$('#q').oninput=ords;$('#xl').onclick=exportXl;
 $('#ob').onchange=e=>{const r=DB.get(e.target.dataset.id);if(r){r.st=e.target.value;save([r]).then(render);if(BOT.auto&&ready())tmsg(`Order ${esc(r.invoice)} (${esc(r.name)}): <b>${r.st}</b>`).catch(console.warn)}};
 let cur;$('#ob').onclick=e=>{const id=e.target.dataset.del,r=id&&DB.get(id);if(r){const go=()=>purge([r]);return inTG&&tg.showConfirm?tg.showConfirm('Delete '+r.name+' ('+r.invoice+')?',y=>y&&go()):confirm('Delete '+r.name+'?')&&go()}
- const tr=e.target.closest('tr[data-r]');if(!tr||e.target.closest('select'))return;cur=DB.get(tr.dataset.r);if(!cur)return;
+ const tr=e.target.closest('tr[data-r]');if(!tr||e.target.closest('select,input,button'))return;cur=DB.get(tr.dataset.r);if(!cur)return;
  $('#odc').innerHTML=`<b>${esc(cur.name)}</b> <span class="tag">${cur.pay}</span><table>`+[['Invoice',cur.invoice],['Order no',cur.orderNo],['AWB',cur.awb+' ('+cur.courier+')'],['Date',cur.date],['Place',cur.city+', '+cur.state+' '+cur.pin],['Item',cur.sku+' x'+cur.qty+' '+cur.color],['Product',cur.product],['Gross / discount',inr(cur.gross)+' / '+inr(cur.disc)],['Item amount',inr(cur.price)],['Other charges',inr(cur.other)],['Customer pays',inr(cur.total)],['Status',cur.st]].map(([k,v])=>`<tr><td class="mut">${k}</td><td>${esc(v)}</td></tr>`).join('')+'</table>';$('#od').showModal()};
 $('#os').onclick=e=>{e.preventDefault();if(!ready())return toast('Add bot token in Telegram settings.');tmsg(`<b>${esc(cur.name)}</b>, ${esc(cur.city)}\n${esc(cur.sku)} x${cur.qty}, ${inr(cur.price)}, ${cur.pay}\n${esc(cur.courier)} AWB ${cur.awb}\nInvoice ${esc(cur.invoice)}, ${cur.st}`).then(haptic).catch(x=>toast(x.message))};
 $('#pr').onclick=printSheet;
+$('#ob').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){e.target.checked?SEL.add(k):SEL.delete(k);selbar()}});
+$('#sa').onchange=e=>{FILT.slice(0,400).forEach(r=>e.target.checked?SEL.add(r.id):SEL.delete(r.id));ords()};
+$('#sx').onclick=()=>{SEL.clear();ords()};
+$('#sd').onclick=()=>{const l=[...SEL].map(i=>DB.get(i)).filter(Boolean);l.length&&ask(`Delete ${l.length} selected orders? This removes them from Device, Telegram and Firebase.`,async()=>{await purge(l);SEL.clear();ords()})};
 $('#dsh').onclick=()=>FILT.length&&ask(`Delete the ${FILT.length} orders shown? This removes them from Device, Telegram and Firebase.`,()=>purge([...FILT]));
 $('#do').onclick=e=>{e.preventDefault();const d=ld(Date.now()-$('#ol').value*864e5),l=[...DB.values()].filter(r=>r.date<d);l.length?ask(`Delete ${l.length} orders older than ${$('#ol').value} days?`,()=>purge(l)):toast('No orders that old.')};
 $('#da2').onclick=e=>{e.preventDefault();const n=DB.size;n?ask(`Delete ALL ${n} orders?`,()=>ask('Really sure? This cannot be undone.',()=>purge([...DB.values()]))):toast('Nothing to delete.')};
@@ -211,5 +227,5 @@ $('#rb').onclick=e=>{e.preventDefault();$('#rf').click()};$('#rf').onchange=asyn
 (async()=>{idb=await open();(await T('o','readonly',o=>o.getAll())||[]).forEach(x=>{if(!x.del)DB.set(x.id,x)});
  try{BOT=JSON.parse(await kvG('bot')||'{}')}catch(e){BOT={}}if(!BOT.chat&&inTG&&tg.initDataUnsafe.user)BOT.chat=String(tg.initDataUnsafe.user.id);
  if(inTG){tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();theme();if(tg.SettingsButton){tg.SettingsButton.show();tg.SettingsButton.onClick(()=>$('#cl').click())}}
- await lock();render();Promise.all([cloud(),fbInit()]).then(()=>BOT.ac&&purge([...DB.values()].filter(r=>r.date<ld(Date.now()-BOT.ac*864e5)),1))})();
+ await lock();go(location.hash.slice(1)||'up');render();Promise.all([cloud(),fbInit()]).then(()=>BOT.ac&&purge([...DB.values()].filter(r=>r.date<ld(Date.now()-BOT.ac*864e5)),1))})();
 </script></body></html>
